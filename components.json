@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "registries": {
+    "@formcn": "https://formcn.dev/r/{name}.json",
+    "@spell": "https://spell.sh/r/{name}.json",
+    "@uselayouts": "https://uselayouts.com/r/{name}.json",
+    "@uiarc": "https://uiarc.dev/r/{name}.json"
+  }
+}

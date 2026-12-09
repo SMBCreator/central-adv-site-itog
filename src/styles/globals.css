@@ -1,0 +1,632 @@
+@import "tailwindcss";
+
+@import "tw-animate-css";
+@plugin '@tailwindcss/typography';
+
+@variant dark (&:is(.dark *));
+
+:root {
+  /* Vercel-style neutral palette: ink #171717, body #4d4d4d, mute #8f8f8f,
+     hairline #ebebeb, canvas #fafafa, elevated #ffffff */
+  --background: #fafafa;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #171717;
+  --muted: #f2f2f2;
+  --muted-foreground: #4d4d4d;
+  --accent: #f2f2f2;
+  --accent-foreground: #171717;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #ebebeb;
+  --input: #ebebeb;
+  --ring: #8f8f8f;
+  --mute: #8f8f8f;
+
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+
+  --radius: 8px;
+
+  --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+
+  /* Named differently from Tailwind's --font-* tokens: `--font-sans: var(--font-sans)` in @theme is a self-reference and resolves to nothing */
+  --sans-family: var(--font-onest), Arial, sans-serif;
+  --serif-family: var(--sans-family);
+  /* Small print, numbers, labels: Roboto Serif on the condensed end of its width axis */
+  --ui-family: var(--font-roboto-serif), Georgia, serif;
+  --ui-weight: 400;
+  --ui-stretch: 60%;
+  --mono-family: var(--ui-family);
+  --pixel-family: var(--ui-family);
+
+  /* StyleGlide provides a better abstraction for fonts */
+  --display-family: var(--font-onest), Arial, sans-serif;
+  --text-family: var(--sans-family);
+  --display-weight: 600;
+  --display-tracking: -0.03em;
+  --text-weight: 500;
+  --text-tracking: -0.01em;
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-mute: var(--mute);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-xs: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 2 - 4px);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 3);
+  --radius-4xl: calc(var(--radius) * 4);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1400px; /* default is 1536px */
+
+  --font-sans: var(--sans-family);
+  --font-serif: var(--serif-family);
+  --font-mono: var(--mono-family);
+  --font-pixel: var(--pixel-family);
+
+  --font-display: var(--display-family);
+  --font-text: var(--text-family);
+  --font-weight-display: var(--display-weight);
+  --font-weight-text: var(--text-weight);
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+  @media (width >= 1400px) {
+    max-width: 1220px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
+
+@layer utilities {
+  body,
+  .font-text {
+    font-family: var(--font-text);
+    font-weight: var(--text-weight);
+  }
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+  }
+  .font-mono {
+    font-family: var(--mono-family);
+  }
+  .font-pixel {
+    font-family: var(--pixel-family);
+    font-weight: 500;
+  }
+}
+
+@layer components {
+  button {
+    cursor: pointer;
+  }
+  [class*="border"] {
+    @apply border-border;
+  }
+}
+
+html,
+body {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+body {
+  position: relative;
+}
+
+/* Unlayered on purpose: beats per-heading weight utilities (font-semibold/bold) so every heading is Onest 600. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-display {
+  font-family: var(--display-family);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+}
+
+/* Hero headline: Geist Bold. Unlayered and class-based so it beats the h1 rule above. */
+.hero-title {
+  font-family: var(--font-geist), Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+/* Everything that isn't a heading is Onest 500, overriding per-element weight utilities. */
+body
+  *:not(
+    :is(h1, h2, h3, h4, h5, h6, .font-display),
+    :is(h1, h2, h3, h4, h5, h6, .font-display) *
+  ) {
+  font-family: var(--text-family);
+  font-weight: var(--text-weight);
+}
+body {
+  letter-spacing: var(--text-tracking);
+}
+
+/* Small print, live counters, menu and buttons: Roboto Serif width 60 (must stay after the rule above; equal specificity). */
+body :is(.font-ui, .font-mono, .font-pixel, [data-slot="button"]),
+body :is(.font-ui, .font-mono, .font-pixel, [data-slot="button"]) * {
+  font-family: var(--ui-family);
+  font-weight: var(--ui-weight);
+  font-stretch: var(--ui-stretch);
+  font-variation-settings: "wdth" 60;
+  letter-spacing: 0;
+}
+
+/* Wordmark: Onest Bold, -5% tracking. */
+body .font-logo,
+body .font-logo * {
+  font-family: var(--display-family);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+/* ------------------------------------------------------------------
+   /home-2 theme (x.ai reference): near-white canvas, jet-ink text,
+   hairline borders, pill buttons. Onest 600 headings at -5% tracking,
+   Medeo Mono for meta / UI labels. Scoped so the original site is untouched.
+   ------------------------------------------------------------------ */
+.home-2 {
+  --background: #fcfcfb;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f5f2;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f6f5f2;
+  --muted-foreground: #545454;
+  --accent: #f1f0ec;
+  --accent-foreground: #0a0a0a;
+  --border: #e3e4e8;
+  --input: #e3e4e8;
+  --ring: #858585;
+  --mute: #8a8a8a;
+
+  --display-weight: 600;
+  --display-tracking: -0.05em;
+  --text-weight: 400;
+  --ui-family: var(--font-medeo), ui-monospace, SFMono-Regular, monospace;
+  --ui-weight: 400;
+  --ui-stretch: 100%;
+  --mono-family: var(--ui-family);
+  --pixel-family: var(--ui-family);
+
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.dark .home-2 {
+  --background: #0b0b0c;
+  --foreground: #f2f2f0;
+  --card: #141415;
+  --card-foreground: #f2f2f0;
+  --popover: #141415;
+  --popover-foreground: #f2f2f0;
+  --primary: #f2f2f0;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #f2f2f0;
+  --muted: #1c1c1e;
+  --muted-foreground: #a3a3a3;
+  --accent: #232325;
+  --accent-foreground: #f2f2f0;
+  --border: #29292d;
+  --input: #29292d;
+  --ring: #6b6b6b;
+  --mute: #737373;
+  --pullcord-ink: rgba(242, 242, 240, 0.4);
+}
+
+/* Pull-cord theme switch: hangs from the top edge, right of the header. */
+.home-2 {
+  --pullcord-right: 2rem;
+  --pullcord-z: 40;
+  --pullcord-ink: rgba(10, 10, 10, 0.35);
+}
+@media (width >= 1024px) {
+  .home-2 {
+    --pullcord-right: 7rem;
+  }
+}
+
+/* Buttons go back to Onest 500 here (the base rule sets them in the UI face). */
+.home-2 [data-slot="button"],
+.home-2 [data-slot="button"] * {
+  font-family: var(--text-family);
+  font-weight: 500;
+  font-stretch: normal;
+  font-variation-settings: normal;
+  letter-spacing: -0.01em;
+}
+.home-2 [data-slot="button"] {
+  border-radius: 9999px;
+}
+
+/* Allow intentional emphasis weights inside the home-2 scope. */
+.home-2 .font-medium {
+  font-weight: 500;
+}
+.home-2 .font-semibold {
+  font-weight: 600;
+}
+
+/* Medeo Mono meta labels keep a touch of tracking at small sizes. */
+.home-2 .font-ui {
+  letter-spacing: -0.01em;
+}
+
+/* Hero headline: Oswald 400, -5% tracking (beats the base h1 rule). */
+.home-2 .font-oswald {
+  font-family: var(--font-oswald), "Arial Narrow", sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.05em;
+}
+
+/* Copy and buttons set in Medeo Mono (declared after the button rule so it wins). */
+.home-2 .font-medeo,
+.home-2 .font-medeo * {
+  font-family: var(--font-medeo), ui-monospace, monospace;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Squarer buttons where the pill shape is not wanted. */
+.home-2 [data-slot="button"].btn-squared {
+  border-radius: 0.5rem;
+}
+
+/* Solutions bento */
+@keyframes solutions-ping {
+  0% { transform: scale(1); opacity: 0.4; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes solutions-scroll {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+@keyframes solutions-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.solutions-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid color-mix(in oklab, var(--foreground) 40%, transparent);
+  animation: solutions-ping 1.2s ease-out infinite;
+  pointer-events: none;
+}
+.solutions-track { animation: solutions-scroll 18s linear infinite; }
+.solutions-list:hover .solutions-track { animation-play-state: paused; }
+.solutions-bob { animation: solutions-bob 3s ease-in-out infinite; }
+.solutions-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 50%), var(--spot), transparent 40%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.solutions-spotlight:hover::before { opacity: 1; }
+.solutions-magnet {
+  transform: translate(var(--mtx, 0px), var(--mty, 0px));
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+}
+[data-swap] { transition: opacity 0.3s ease; }
+[data-swapping="true"] [data-swap] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .solutions-track, .solutions-bob, .solutions-ping::after { animation: none; }
+}
+
+/* Launch keycap (isometric) */
+.keycap-scene {
+  display: flex;
+  width: 220px;
+  height: 150px;
+  align-items: center;
+  justify-content: center;
+  perspective: 2000px;
+}
+.keycap {
+  --k-top: #27272a;
+  --k-top-pressed: #18181b;
+  --k-text: #ffffff;
+  --k-border: #000000;
+  --k-left: #000000;
+  --k-right: #52525b;
+  --k-shadow: rgb(0 0 0 / 0.4);
+  --k-highlight: rgb(255 255 255 / 0.12);
+  --k-socket: #e4e2e1;
+  --k-socket-edge: #ffffff;
+  --k-socket-shade: rgb(0 0 0 / 0.12);
+  --k-socket-light: rgb(255 255 255 / 0.8);
+  position: relative;
+  width: 160px;
+  height: 100px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  transform: rotateX(60deg) rotateZ(-45deg);
+  transform-style: preserve-3d;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dark .keycap {
+  --k-top: #f4f2f1;
+  --k-top-pressed: #ece9e8;
+  --k-text: #4a423f;
+  --k-border: #ccc8c7;
+  --k-left: #d8d4d3;
+  --k-right: #eeeceb;
+  --k-shadow: rgb(0 0 0 / 0.03);
+  --k-highlight: rgb(255 255 255 / 1);
+  --k-socket: #1c1c1e;
+  --k-socket-edge: #2c2c2e;
+  --k-socket-shade: rgb(0 0 0 / 0.5);
+  --k-socket-light: rgb(255 255 255 / 0.04);
+}
+.keycap-socket {
+  position: absolute;
+  inset: -14px;
+  border-radius: 20px;
+  background: var(--k-socket);
+  border: 2px solid var(--k-socket-edge);
+  box-shadow:
+    0 5px 15px rgb(0 0 0 / 0.05),
+    inset 4px 4px 8px var(--k-socket-shade),
+    inset -4px -4px 8px var(--k-socket-light);
+  transition: box-shadow 0.2s ease;
+}
+.keycap:focus-visible .keycap-socket {
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--ring) 60%, transparent),
+    inset 4px 4px 8px var(--k-socket-shade),
+    inset -4px -4px 8px var(--k-socket-light);
+}
+.keycap-extrusion {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.keycap-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--k-left) 50%, var(--k-right) 50%);
+  box-shadow: inset 0 0 0 1px var(--k-shadow);
+}
+.keycap-top {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 2px solid var(--k-border);
+  background: var(--k-top);
+  color: var(--k-text);
+  font-family: var(--display-family);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 0 20px rgb(0 0 0 / 0.03),
+    inset 2px 2px 5px var(--k-highlight);
+  transition: background 0.2s ease;
+}
+.keycap:active .keycap-extrusion,
+.keycap[aria-expanded="true"] .keycap-extrusion {
+  transform: scaleZ(0.3);
+}
+.keycap:active .keycap-top,
+.keycap[aria-expanded="true"] .keycap-top {
+  background: var(--k-top-pressed);
+}
+
+/* Keycap idle hint: gentle ~10% press */
+@keyframes keycap-nudge {
+  0%, 62%, 100% { transform: scaleZ(1); }
+  70% { transform: scaleZ(0.9); }
+  78% { transform: scaleZ(1); }
+  84% { transform: scaleZ(0.92); }
+  90% { transform: scaleZ(1); }
+}
+.keycap:not(:active):not(:hover):not([aria-expanded="true"]) .keycap-extrusion {
+  animation: keycap-nudge 2.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .keycap .keycap-extrusion { animation: none !important; }
+}
+
+@keyframes preloader-letter-rise {
+  from {
+    transform: translateY(28px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.preloader-letter {
+  animation: preloader-letter-rise 1.2s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preloader-letter {
+    animation: none;
+  }
+}
+
+/* iOS Safari zooms the page when a focused field is under 16px */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
