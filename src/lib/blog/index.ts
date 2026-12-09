@@ -1,41 +1,103 @@
-import { ARTICLES, type BlogArticle } from "./articles";
+import { cache } from "react";
 
-export type { BlogArticle, BlogFaq, BlogSource } from "./articles";
+import type { Article, Media } from "@payload-types";
 
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://central-adv.ru"
-).replace(/\/$/, "");
+import { getPayloadClient } from "../payload";
+import type { LexState } from "../richtext";
+import type { BlogArticle } from "./shared";
 
-export const BLOG_AUTHOR = "Команда Central ADV";
+export {
+  absoluteUrl,
+  articleUrl,
+  BLOG_AUTHOR,
+  formatDate,
+  SITE_URL,
+} from "./shared";
+export type { BlogArticle, BlogFaq, BlogSource } from "./shared";
 
-const byNewest = (a: BlogArticle, b: BlogArticle) =>
-  b.publishedAt.localeCompare(a.publishedAt);
+const asMedia = (value: number | Media | null | undefined) =>
+  value && typeof value === "object" ? value : null;
 
-export function getArticles(): BlogArticle[] {
-  return [...ARTICLES].sort(byNewest);
+const isoDay = (value: string | null | undefined, fallback: string) =>
+  (value ?? fallback).slice(0, 10);
+
+const splitKeywords = (value: string | null | undefined) =>
+  (value ?? "")
+    .split(",")
+    .map((keyword) => keyword.trim())
+    .filter(Boolean);
+
+function toBlogArticle(doc: Article): BlogArticle {
+  const cover = asMedia(doc.image);
+  const seoImage = asMedia(doc.meta?.image);
+  const image = cover?.url ?? "";
+
+  return {
+    slug: doc.slug,
+    title: doc.meta?.title || doc.title,
+    cardTitle: doc.cardTitle,
+    description: doc.meta?.description || doc.summary,
+    h1: doc.title,
+    keywords: splitKeywords(doc.meta?.keywords),
+    category: doc.category,
+    readingMinutes: doc.readingMinutes,
+    publishedAt: isoDay(doc.publishedAt, doc.createdAt),
+    updatedAt: isoDay(doc.modifiedAt, doc.updatedAt),
+    image,
+    imageAlt: cover?.alt || doc.title,
+    ogImage: seoImage?.url ?? image,
+    summary: doc.summary,
+    body: doc.body as LexState,
+    faq: (doc.faq ?? []).map((item) => ({ q: item.question, a: item.answer })),
+    cta: { title: doc.cta.title, text: doc.cta.text },
+    sources: (doc.sources ?? []).map((item) => ({
+      label: item.label,
+      href: item.href,
+    })),
+  };
 }
 
-export function getLatestArticles(count: number): BlogArticle[] {
-  return getArticles().slice(0, count);
+const PUBLISHED = { _status: { equals: "published" } } as const;
+
+/** Every published article, newest first. Throws when Payload or the database is unavailable. */
+export const getArticles = cache(async (): Promise<BlogArticle[]> => {
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection: "articles",
+    where: PUBLISHED,
+    sort: ["-publishedAt", "-createdAt"],
+    pagination: false,
+    depth: 1,
+  });
+  return docs.map(toBlogArticle);
+});
+
+export async function getLatestArticles(count: number): Promise<BlogArticle[]> {
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection: "articles",
+    where: PUBLISHED,
+    sort: ["-publishedAt", "-createdAt"],
+    limit: count,
+    depth: 1,
+  });
+  return docs.map(toBlogArticle);
 }
 
-export function getArticle(slug: string): BlogArticle | undefined {
-  return ARTICLES.find((article) => article.slug === slug);
-}
+export const getArticle = cache(
+  async (slug: string): Promise<BlogArticle | undefined> => {
+    const payload = await getPayloadClient();
+    const { docs } = await payload.find({
+      collection: "articles",
+      where: { and: [PUBLISHED, { slug: { equals: slug } }] },
+      limit: 1,
+      depth: 1,
+    });
+    return docs[0] ? toBlogArticle(docs[0]) : undefined;
+  },
+);
 
-export function getOtherArticles(slug: string): BlogArticle[] {
-  return getArticles().filter((article) => article.slug !== slug);
-}
-
-export function articleUrl(slug: string) {
-  return `${SITE_URL}/blog/${slug}`;
-}
-
-export function formatDate(iso: string) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${iso}T00:00:00Z`));
+export async function getOtherArticles(slug: string): Promise<BlogArticle[]> {
+  const articles = await getArticles();
+  return articles.filter((article) => article.slug !== slug);
 }

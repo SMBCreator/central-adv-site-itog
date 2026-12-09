@@ -1,12 +1,20 @@
 import type { MetadataRoute } from "next";
 
 import { getArticles, SITE_URL } from "@/lib/blog";
-import { CASES } from "@/lib/cases";
+import { getCases } from "@/lib/cases";
+import { tryLoad } from "@/lib/payload";
 import { getKktuData } from "@/lib/tools/kktu-data";
 import { TOOLS } from "@/lib/tools/registry";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const articles = getArticles();
+export const revalidate = 600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [articlesLoaded, casesLoaded] = await Promise.all([
+    tryLoad("sitemap articles", getArticles),
+    tryLoad("sitemap cases", getCases),
+  ]);
+  const articles = articlesLoaded.ok ? articlesLoaded.data : [];
+  const cases = casesLoaded.ok ? casesLoaded.data : [];
 
   return [
     { url: SITE_URL, changeFrequency: "weekly", priority: 1 },
@@ -28,7 +36,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),
-    ...CASES.map((item) => ({
+    ...cases.map((item) => ({
       url: `${SITE_URL}/cases/${item.slug}`,
       changeFrequency: "monthly" as const,
       priority: 0.7,

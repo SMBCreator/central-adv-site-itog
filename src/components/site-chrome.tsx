@@ -6,7 +6,7 @@ import { Navbar } from "@/components/blocks/navbar";
 import { SupportWidget } from "@/components/support/support-widget";
 
 /** Routes that render their own header and support widget in a nested layout. */
-const SELF_CHROMED_ROUTES = ["/", "/blog", "/cases", "/about", "/contact", "/tools"];
+const SELF_CHROMED_ROUTES = ["/", "/blog", "/cases", "/about", "/contact", "/tools", "/privacy"];
 
 export function SiteChrome({
   children,

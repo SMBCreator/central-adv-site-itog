@@ -7,8 +7,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { NavClock } from "@/components/blocks/nav-clock";
+import { OpenBriefButton } from "@/components/open-brief-button";
 import { Button } from "@/components/ui/button";
 import { SITE_NAV } from "@/lib/site-nav";
+import { MAX_URL, PHONE_HREF, TELEGRAM_URL, VK_URL } from "@/lib/social-links";
 import { cn } from "@/lib/utils";
 
 const EASE = "ease-[cubic-bezier(0.22,1,0.36,1)]";
@@ -24,9 +26,13 @@ const BadgeIcon = ({ text }: { text: string }) => (
 );
 
 const SOCIAL = [
-  { label: "ВКонтакте", href: "#", icon: <BadgeIcon text="VK" /> },
-  { label: "Telegram", href: "#", icon: <BadgeIcon text="TG" /> },
-  { label: "MAX", href: "#", icon: <BadgeIcon text="MAX" /> },
+  { label: "ВКонтакте", href: VK_URL, icon: <BadgeIcon text="VK" /> },
+  { label: "Telegram", href: TELEGRAM_URL, icon: <BadgeIcon text="TG" /> },
+  {
+    label: "MAX",
+    href: MAX_URL,
+    icon: <BadgeIcon text="MAX" />,
+  },
 ];
 
 const Eyebrow = ({ children }: { children: React.ReactNode }) => (
@@ -216,12 +222,10 @@ export const Navbar = ({ brand = "default" }: { brand?: "default" | "v2" }) => {
 
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" asChild>
-                <a href="#" onClick={close}>
-                  Написать
-                </a>
+                <OpenBriefButton onClick={close}>Написать</OpenBriefButton>
               </Button>
               <Button asChild>
-                <a href="#" onClick={close}>
+                <a href={PHONE_HREF} onClick={close}>
                   Позвонить
                 </a>
               </Button>
@@ -254,6 +258,8 @@ export const Navbar = ({ brand = "default" }: { brand?: "default" | "v2" }) => {
                     <li key={label}>
                       <a
                         href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         aria-label={label}
                         className="hover:bg-muted grid h-7 min-w-7 place-items-center rounded-lg px-1 transition-all duration-300 hover:-translate-y-px"
                       >

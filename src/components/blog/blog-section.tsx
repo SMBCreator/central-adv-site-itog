@@ -5,10 +5,12 @@ import { ArrowRight } from "lucide-react";
 import { BlogStack } from "@/components/blog/blog-stack";
 import { RevealHeading } from "@/components/home-2/reveal-heading";
 import { Button } from "@/components/ui/button";
+import { ContentUnavailable } from "@/components/content-unavailable";
 import { getLatestArticles } from "@/lib/blog";
+import { tryLoad } from "@/lib/payload";
 
-export function BlogSection() {
-  const articles = getLatestArticles(3);
+export async function BlogSection() {
+  const loaded = await tryLoad("latest articles", () => getLatestArticles(3));
 
   return (
     <section
@@ -38,7 +40,11 @@ export function BlogSection() {
           </Button>
         </div>
 
-        <BlogStack articles={articles} />
+        {loaded.ok ? (
+          <BlogStack articles={loaded.data} />
+        ) : (
+          <ContentUnavailable what="статьи" />
+        )}
       </div>
     </section>
   );

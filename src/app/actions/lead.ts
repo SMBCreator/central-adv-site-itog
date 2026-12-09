@@ -38,7 +38,7 @@ export async function sendLeadRequest(input: {
     ["Имя", clean(name, 120)],
     ["Почта", clean(email, 200)],
     ["Сайт", clean(site, 300) || "—"],
-    ...(input.kind === "media-kit" ? [] : ([["Цель", clean(goal, 100)]] as [string, string][])),
+    ...(input.kind === "media-kit" ? [] : ([["Задача", clean(goal, 100)]] as [string, string][])),
   ];
 
   if (!emailConfigured()) {

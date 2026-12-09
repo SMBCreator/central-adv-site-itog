@@ -3,15 +3,17 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { OpenBriefButton } from "@/components/open-brief-button";
+import { OpenSupportButton } from "@/components/open-support-button";
 import { Button } from "@/components/ui/button";
 import AnimatedGradient from "@/components/animated-gradient";
 import { LiveImpressions } from "@/components/blocks/live-impressions";
 import { LaunchRequest } from "@/components/blocks/solutions/launch-request";
 import { Reveal } from "@/components/home-2/reveal";
 import { RevealHeading } from "@/components/home-2/reveal-heading";
+import { CopyEmailButton } from "@/components/copy-email-button";
 import { SITE_NAV } from "@/lib/site-nav";
+import { MAX_URL, PHONE_HREF, TELEGRAM_URL, VK_URL } from "@/lib/social-links";
 
-const TELEGRAM_URL = "https://t.me/centraldsp";
 
 const columns = [
   {
@@ -21,7 +23,7 @@ const columns = [
   {
     title: "Платформа",
     links: [
-      { name: "DSP", href: "/media-kit" },
+      { name: "Медиакит", href: "/media-kit" },
       { name: "Заполнить бриф", href: "#", brief: true },
     ],
   },
@@ -29,9 +31,9 @@ const columns = [
     title: "Связь",
     links: [
       { name: "Telegram", href: TELEGRAM_URL },
-      { name: "MAX", href: "#" },
-      { name: "Почта", href: "#" },
-      { name: "Телефон", href: "#" },
+      { name: "MAX", href: MAX_URL },
+      { name: "Почта", href: "#", email: true },
+      { name: "Телефон", href: PHONE_HREF },
     ],
   },
   {
@@ -107,10 +109,10 @@ export function Footer() {
               variant="outline"
               className="btn-squared mt-6 h-11 px-5"
             >
-              <a href={TELEGRAM_URL}>
+              <OpenSupportButton>
                 Задать вопрос
                 <ArrowRight aria-hidden />
-              </a>
+              </OpenSupportButton>
             </Button>
           </div>
 
@@ -126,13 +128,21 @@ export function Footer() {
                 <ul className="mt-4 space-y-3">
                   {column.links.map((link) => (
                     <li key={link.name}>
-                      {"brief" in link ? (
+                      {"email" in link ? (
+                        <CopyEmailButton className="text-left text-sm transition-opacity hover:opacity-70">
+                          {link.name}
+                        </CopyEmailButton>
+                      ) : "brief" in link ? (
                         <OpenBriefButton className="text-left text-sm transition-opacity hover:opacity-70">
                           {link.name}
                         </OpenBriefButton>
                       ) : (
                         <Link
                           href={link.href}
+                          {...(/^(https?:|tel:)/.test(link.href) && {
+                            target: link.href.startsWith("http") ? "_blank" : undefined,
+                            rel: "noopener noreferrer",
+                          })}
                           className="text-sm transition-opacity hover:opacity-70"
                         >
                           {link.name}
@@ -150,10 +160,20 @@ export function Footer() {
           <p className="font-ui text-muted-foreground text-[13px]">
             © 2026 Central ADV. Все права защищены.
           </p>
-          <ul className="font-ui text-muted-foreground flex gap-6 text-[13px]">
+          <ul className="font-ui text-muted-foreground flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
             <li>
-              <a href={TELEGRAM_URL} className="transition-opacity hover:opacity-70">
+              <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-70">
                 Telegram
+              </a>
+            </li>
+            <li>
+              <a href={MAX_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-70">
+                MAX
+              </a>
+            </li>
+            <li>
+              <a href={VK_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-70">
+                VK
               </a>
             </li>
             <li>

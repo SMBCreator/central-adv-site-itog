@@ -8,7 +8,7 @@ import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-import type { BlogArticle } from "@/lib/blog";
+import type { BlogArticle } from "@/lib/blog/shared";
 
 const arrow =
   "border-border hover:bg-accent focus-visible:ring-ring flex size-11 items-center justify-center rounded-full border outline-none transition-colors duration-300 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-30";

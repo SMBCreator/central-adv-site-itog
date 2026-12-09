@@ -2,19 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { motion } from "motion/react";
+
 import { ArrowUp, Briefcase, CircleHelp, PenLine, X } from "lucide-react";
 
-import { sendSupportMessage, type SupportTopic } from "@/app/actions/support";
+import type { SupportTopic } from "@/app/actions/support";
 import { Button } from "@/components/ui/button";
+import type { useSupportThread } from "@/components/support/use-support-thread";
 import { PRIVACY_URL } from "@/lib/chat-flow.config";
 import { cn } from "@/lib/utils";
-
-type Message = { id: number; role: "bot" | "user"; text: string; privacy?: boolean };
-
-const newSessionId = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) =>
-    (b % 36).toString(36),
-  ).join("");
 
 const STARTERS: {
   topic: SupportTopic;
@@ -38,25 +34,20 @@ const STARTERS: {
   { topic: "message", label: "Написать сообщение", icon: PenLine },
 ];
 
-const GREETING: Message = {
-  id: 0,
-  role: "bot",
-  text: "Привет! Я помощник Central ADV. Чем можем помочь?",
-  privacy: true,
-};
+type Thread = ReturnType<typeof useSupportThread>;
 
-const THANKS =
-  "Спасибо! Передали менеджеру. Оставьте Telegram или email, если ещё не указали, — ответим в течение часа.";
-
-export function SupportChat({ onClose }: { onClose: () => void }) {
-  const [messages, setMessages] = useState<Message[]>([GREETING]);
+export function SupportChat({
+  onClose,
+  thread,
+}: {
+  onClose: () => void;
+  thread: Thread;
+}) {
+  const { messages, typing, push, botReply, send } = thread;
   const [topic, setTopic] = useState<SupportTopic | null>(null);
   const [draft, setDraft] = useState("");
-  const [typing, setTyping] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
-  const idRef = useRef(1);
-  const sessionRef = useRef<string | null>(null);
 
   useEffect(() => {
     logRef.current?.scrollTo({
@@ -64,17 +55,6 @@ export function SupportChat({ onClose }: { onClose: () => void }) {
       behavior: "smooth",
     });
   }, [messages, typing]);
-
-  const push = (role: Message["role"], text: string) =>
-    setMessages((prev) => [...prev, { id: idRef.current++, role, text }]);
-
-  const botReply = (text: string) => {
-    setTyping(true);
-    window.setTimeout(() => {
-      setTyping(false);
-      push("bot", text);
-    }, 700);
-  };
 
   const pickStarter = (starter: (typeof STARTERS)[number]) => {
     setTopic(starter.topic);
@@ -89,19 +69,7 @@ export function SupportChat({ onClose }: { onClose: () => void }) {
     const text = draft.trim();
     if (!text || typing) return;
     setDraft("");
-    push("user", text);
-    sessionRef.current ??= newSessionId();
-    let ok = false;
-    try {
-      ({ ok } = await sendSupportMessage({
-        topic: topic ?? "message",
-        text,
-        sessionId: sessionRef.current,
-      }));
-    } catch {
-      ok = false;
-    }
-    botReply(ok ? THANKS : "Не получилось отправить. Попробуйте ещё раз.");
+    await send(text, topic ?? "message");
   };
 
   return (
@@ -131,16 +99,22 @@ export function SupportChat({ onClose }: { onClose: () => void }) {
         className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4"
       >
         {messages.map((m) => (
-          <div
+          <motion.div
             key={m.id}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed text-pretty",
-              m.role === "bot"
-                ? "bg-muted self-start rounded-bl-md"
-                : "bg-primary text-primary-foreground self-end rounded-br-md",
+              m.role === "user"
+                ? "bg-primary text-primary-foreground self-end rounded-br-md"
+                : "bg-muted self-start rounded-bl-md",
             )}
           >
-            <p>{m.text}</p>
+            {m.role === "manager" && (
+              <p className="text-muted-foreground mb-0.5 text-[12px]">Менеджер</p>
+            )}
+            <p className="break-words whitespace-pre-wrap">{m.text}</p>
             {m.privacy && (
               <p className="text-muted-foreground mt-1.5 text-[12px] leading-snug">
                 Продолжая общение, вы подтверждаете, что приняли и ознакомились
@@ -156,7 +130,7 @@ export function SupportChat({ onClose }: { onClose: () => void }) {
                 .
               </p>
             )}
-          </div>
+          </motion.div>
         ))}
 
         {typing && (

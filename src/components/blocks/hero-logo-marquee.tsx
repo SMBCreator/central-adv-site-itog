@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-
 import Marquee from "react-fast-marquee";
 
 export const logos = [
@@ -16,7 +14,23 @@ export const logos = [
   { name: "Arc", src: "/logos/arc.svg", width: 90, height: 28 },
 ];
 
-const LOGO_HEIGHT = 20;
+const terms = [
+  "PROGRAMMATIC",
+  "DISPLAY",
+  "AI",
+  "VIDEO",
+  "NATIVE",
+  "MOBILE",
+  "CPC",
+  "RTB",
+  "KPI",
+  "ROI",
+  "CPM",
+  "BRAND-SAFETY",
+  "MACHINE-LEARNING",
+  "ANTI-FRAUD",
+  "LOOK-ALIKE",
+];
 
 export const HeroLogoMarquee = () => {
   return (
@@ -27,18 +41,16 @@ export const HeroLogoMarquee = () => {
       />
       <div className="py-5 [mask-image:linear-gradient(to_right,transparent,black_18%,black_82%,transparent)] md:py-6">
         <p className="sr-only">
-          {`Нам доверяют: ${logos.map((logo) => logo.name).join(", ")}`}
+          {terms.join(", ")}
         </p>
         <Marquee speed={28} pauseOnHover autoFill aria-hidden="true">
-          {logos.map((logo) => (
-            <Image
-              key={logo.name}
-              src={logo.src}
-              alt=""
-              width={Math.round((logo.width / logo.height) * LOGO_HEIGHT)}
-              height={LOGO_HEIGHT}
-              className="mx-7 h-4 w-auto object-contain opacity-45 grayscale select-none md:mx-10 md:h-5 dark:invert"
-            />
+          {terms.map((term) => (
+            <span
+              key={term}
+              className="mx-7 text-base font-semibold tracking-wide whitespace-nowrap opacity-45 select-none md:mx-10 md:text-xl"
+            >
+              {term}
+            </span>
           ))}
         </Marquee>
       </div>

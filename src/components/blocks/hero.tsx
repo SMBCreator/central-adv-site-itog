@@ -63,7 +63,7 @@ export const Hero = () => {
 
           <div className="mt-8 flex items-center gap-3 max-lg:w-full max-lg:max-w-sm max-lg:flex-col max-lg:items-stretch lg:flex-wrap">
             <Button asChild className="max-lg:h-11">
-              <a href="https://t.me/centraldsp">Обсудить проект</a>
+              <a href="https://t.me/central_adv_ru">Обсудить проект</a>
             </Button>
             <Button variant="outline" asChild className="max-lg:h-11">
               <a href="https://example.com/mediaplan">

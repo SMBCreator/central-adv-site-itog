@@ -11,7 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { SITE_URL } from "@/lib/blog";
+import { SITE_URL } from "@/lib/blog/shared";
 import {
   ALL_TOOL_CARDS,
   type ToolFaq,

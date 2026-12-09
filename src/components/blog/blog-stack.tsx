@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { ArrowUpRight } from "lucide-react";
 
-import { formatDate, type BlogArticle } from "@/lib/blog";
+import { formatDate, type BlogArticle } from "@/lib/blog/shared";
 
 export function BlogStack({ articles }: { articles: BlogArticle[] }) {
   return (

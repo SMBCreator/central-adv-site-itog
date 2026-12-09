@@ -48,11 +48,13 @@ export async function sendEmail(input: {
   return res.ok;
 }
 
-/** Sends plain text to the manager chat through the Telegram Bot API. */
-export async function sendTelegram(text: string): Promise<boolean> {
+/** Sends plain text to the manager chat and returns Telegram's message_id. */
+export async function sendTelegramMessage(
+  text: string,
+): Promise<{ ok: boolean; messageId?: number }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return false;
+  if (!token || !chatId) return { ok: false };
 
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
@@ -63,5 +65,14 @@ export async function sendTelegram(text: string): Promise<boolean> {
       disable_web_page_preview: true,
     }),
   });
-  return res.ok;
+  if (!res.ok) return { ok: false };
+  const data = (await res.json().catch(() => null)) as {
+    result?: { message_id?: number };
+  } | null;
+  return { ok: true, messageId: data?.result?.message_id };
+}
+
+/** Sends plain text to the manager chat through the Telegram Bot API. */
+export async function sendTelegram(text: string): Promise<boolean> {
+  return (await sendTelegramMessage(text)).ok;
 }

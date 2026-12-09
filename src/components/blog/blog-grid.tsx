@@ -6,7 +6,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 
-import { formatDate, type BlogArticle } from "@/lib/blog";
+import { formatDate, type BlogArticle } from "@/lib/blog/shared";
 
 const SPRING = { type: "spring", stiffness: 160, damping: 18, mass: 1 } as const;
 

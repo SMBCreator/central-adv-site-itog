@@ -1,70 +1,152 @@
-import casesJson from "@/content/cases.json";
+import { cache } from "react";
 
-export type CaseBlock =
-  | { type: "p"; text: string }
-  | { type: "ul"; items: string[] }
-  | { type: "table"; head: string[]; rows: string[][] }
-  | { type: "strong"; text: string };
+import type { Case } from "@payload-types";
 
-export type CaseStudy = {
-  number: number;
-  slug: string;
-  title: string;
-  seoTitle: string;
-  seoDescription: string;
-  keywords: string;
-  category: string;
-  categorySlug: string;
-  readingMinutes: number;
-  summary: string;
-  kpi: { label: string; value: string }[];
-  sections: Record<string, CaseBlock[]>;
-  results: { head: string[]; rows: string[][] };
-  faq: { q: string; a: string }[];
-  related: string[];
-};
+import { getPayloadClient } from "./payload";
+import {
+  CASE_CATEGORIES,
+  getCategory,
+  type CaseBlock,
+  type CaseStudy,
+} from "./cases-shared";
 
-export const CASES = casesJson as CaseStudy[];
+export * from "./cases-shared";
 
-export type CaseCategory = {
-  slug: string;
-  name: string;
-  short: string;
-  bg: string;
-  fg: string;
-  darkBg: string;
-  darkFg: string;
-};
-
-export const CASE_CATEGORIES: CaseCategory[] = [
-  { slug: "ecommerce-fmcg", name: "E-commerce и FMCG", short: "E-commerce и FMCG", bg: "#C7D7FF", fg: "#1E3A8A", darkBg: "#1B2E6B", darkFg: "#D6E2FF" },
-  { slug: "pharma", name: "Фарма и медицина", short: "Фарма и медицина", bg: "#DCE6FF", fg: "#1E3A8A", darkBg: "#14245A", darkFg: "#D6E2FF" },
-  { slug: "auto", name: "Авто", short: "Авто", bg: "#B3C8FF", fg: "#1B2F7A", darkBg: "#22398A", darkFg: "#E4ECFF" },
-  { slug: "realty", name: "Недвижимость", short: "Недвижимость", bg: "#E8EEFF", fg: "#2A4BB0", darkBg: "#0F1B45", darkFg: "#D6E2FF" },
-  { slug: "retail", name: "Ритейл и торговые центры", short: "Ритейл и ТЦ", bg: "#A9BFFF", fg: "#14296B", darkBg: "#2A45A0", darkFg: "#E4ECFF" },
-  { slug: "b2b", name: "B2B и услуги", short: "B2B и услуги", bg: "#D3DEFB", fg: "#1E3A8A", darkBg: "#182B66", darkFg: "#D6E2FF" },
+const SECTION_HEADINGS = [
+  "Клиент и задача",
+  "Аудитория и гео",
+  "Стратегия и форматы",
+  "Как это работает технически",
+  "Как измеряли",
+  "Выводы",
+  "Что можно перенять",
 ];
 
-export const getCategory = (slug: string) =>
-  CASE_CATEGORIES.find((category) => category.slug === slug);
+type SectionBlock = NonNullable<
+  NonNullable<Case["sections"]>[number]["blocks"]
+>[number];
 
-export const getCase = (slug: string) => CASES.find((item) => item.slug === slug);
+function toBlock(block: SectionBlock): CaseBlock {
+  switch (block.blockType) {
+    case "ul":
+      return { type: "ul", items: (block.items ?? []).map((item) => item.text) };
+    case "table":
+      return {
+        type: "table",
+        head: (block.head ?? []).map((cell) => cell.cell),
+        rows: (block.rows ?? []).map((row) =>
+          (row.cells ?? []).map((cell) => cell.cell),
+        ),
+      };
+    case "strong":
+      return { type: "strong", text: block.text };
+    default:
+      return { type: "p", text: block.text };
+  }
+}
 
-export const countByCategory = (slug: string) =>
-  CASES.filter((item) => item.categorySlug === slug).length;
+function toCaseStudy(doc: Case): CaseStudy {
+  const category = getCategory(doc.category);
+  const sections: Record<string, CaseBlock[]> = Object.fromEntries(
+    SECTION_HEADINGS.map((heading) => [heading, [] as CaseBlock[]]),
+  );
+  for (const section of doc.sections ?? []) {
+    sections[section.heading] = (section.blocks ?? []).map(toBlock);
+  }
 
-export function getRelated(item: CaseStudy): CaseStudy[] {
+  return {
+    number: doc.number,
+    slug: doc.slug,
+    title: doc.title,
+    seoTitle: doc.meta?.title || doc.title,
+    seoDescription: doc.meta?.description || doc.summary,
+    keywords: doc.meta?.keywords ?? "",
+    category: category?.name ?? doc.category,
+    categorySlug: doc.category,
+    readingMinutes: doc.readingMinutes,
+    summary: doc.summary,
+    kpi: (doc.kpi ?? []).map((item) => ({
+      label: item.label,
+      value: item.value,
+    })),
+    sections,
+    results: {
+      head: (doc.results?.head ?? []).map((cell) => cell.cell),
+      rows: (doc.results?.rows ?? []).map((row) =>
+        (row.cells ?? []).map((cell) => cell.cell),
+      ),
+    },
+    ogImage:
+      doc.meta?.image && typeof doc.meta.image === "object"
+        ? (doc.meta.image.url ?? undefined)
+        : undefined,
+    faq: (doc.faq ?? []).map((item) => ({
+      q: item.question,
+      a: item.answer,
+    })),
+    related: (doc.related ?? [])
+      .map((item) => (typeof item === "object" ? item.slug : undefined))
+      .filter((slug): slug is string => Boolean(slug)),
+  };
+}
+
+const PUBLISHED = { _status: { equals: "published" } } as const;
+
+/** Every published case ordered by number. Throws when Payload or the database is unavailable. */
+export const getCases = cache(async (): Promise<CaseStudy[]> => {
+  const payload = await getPayloadClient();
+  const { docs } = await payload.find({
+    collection: "cases",
+    where: PUBLISHED,
+    sort: "number",
+    pagination: false,
+    depth: 1,
+  });
+  return docs.map(toCaseStudy);
+});
+
+export const getCase = cache(
+  async (slug: string): Promise<CaseStudy | undefined> => {
+    const payload = await getPayloadClient();
+    const { docs } = await payload.find({
+      collection: "cases",
+      where: { and: [PUBLISHED, { slug: { equals: slug } }] },
+      limit: 1,
+      depth: 1,
+    });
+    return docs[0] ? toCaseStudy(docs[0]) : undefined;
+  },
+);
+
+export async function countByCategory(slug: string): Promise<number> {
+  const cases = await getCases();
+  return cases.filter((item) => item.categorySlug === slug).length;
+}
+
+export async function getCategoryCounts(): Promise<Record<string, number>> {
+  const cases = await getCases();
+  return Object.fromEntries(
+    CASE_CATEGORIES.map((category) => [
+      category.slug,
+      cases.filter((item) => item.categorySlug === category.slug).length,
+    ]),
+  );
+}
+
+export async function getRelated(item: CaseStudy): Promise<CaseStudy[]> {
+  const cases = await getCases();
+  const bySlug = new Map(cases.map((other) => [other.slug, other]));
   const picked = item.related
-    .map((slug) => getCase(slug))
+    .map((slug) => bySlug.get(slug))
     .filter((found): found is CaseStudy => Boolean(found) && found!.slug !== item.slug);
   if (picked.length >= 3) return picked.slice(0, 3);
-  const fill = CASES.filter(
+  const fill = cases.filter(
     (other) =>
       other.slug !== item.slug &&
       !picked.some((p) => p.slug === other.slug) &&
       other.categorySlug === item.categorySlug,
   );
-  const rest = CASES.filter(
+  const rest = cases.filter(
     (other) =>
       other.slug !== item.slug &&
       !picked.some((p) => p.slug === other.slug) &&

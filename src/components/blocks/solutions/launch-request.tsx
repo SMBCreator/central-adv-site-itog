@@ -66,7 +66,7 @@ export const LaunchRequest = ({ modal = false }: { modal?: boolean }) => {
           transition={{ type: "spring", stiffness: 420, damping: 30, mass: 0.8 }}
           className={cn(
             "pointer-events-auto w-full max-w-[22rem] origin-center",
-            !modal && "lg:origin-top-right",
+            modal ? "max-h-full overflow-y-auto rounded-2xl" : "lg:origin-top-right",
           )}
         >
           <LeadForm onClose={close} />
@@ -89,6 +89,7 @@ export const LaunchRequest = ({ modal = false }: { modal?: boolean }) => {
       {modal ? (
         mounted &&
         createPortal(
+          <div className="home-2 contents">
           <div
             ref={panelWrapRef}
             style={frame ? { top: frame.top, height: frame.height, bottom: "auto" } : undefined}
@@ -98,6 +99,7 @@ export const LaunchRequest = ({ modal = false }: { modal?: boolean }) => {
             )}
           >
             {panel}
+          </div>
           </div>,
           document.body,
         )
@@ -111,7 +113,7 @@ export const LaunchRequest = ({ modal = false }: { modal?: boolean }) => {
 };
 
 const fieldClass =
-  "bg-background placeholder:text-muted-foreground focus-visible:ring-ring/50 h-10 w-full rounded-xl border px-3 text-base outline-none sm:text-sm transition-shadow focus-visible:ring-2 aria-[invalid=true]:border-destructive";
+  "font-ui bg-background placeholder:text-muted-foreground focus-visible:ring-ring/50 h-10 w-full rounded-xl border px-3 text-base outline-none sm:text-sm transition-shadow focus-visible:ring-2 aria-[invalid=true]:border-destructive";
 
 export const MediaKitDialog = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   const [mounted, setMounted] = useState(false);
@@ -131,6 +133,7 @@ export const MediaKitDialog = ({ open, onClose }: { open: boolean; onClose: () =
   if (!mounted) return null;
 
   return createPortal(
+    <div className="home-2 contents">
     <div
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
       style={frame ? { top: frame.top, height: frame.height, bottom: "auto" } : undefined}
@@ -156,6 +159,7 @@ export const MediaKitDialog = ({ open, onClose }: { open: boolean; onClose: () =
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
     </div>,
     document.body,
   );
@@ -179,7 +183,7 @@ const LeadForm = ({
     if (status === "sending") return;
     const data = new FormData(e.currentTarget);
     if (!isMediaKit && !goal) {
-      setError("Выберите цель");
+      setError("Выберите задачу");
       return;
     }
     setError(null);
@@ -251,7 +255,7 @@ const LeadForm = ({
 
           {!isMediaKit && (
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="font-ui text-muted-foreground mb-1.5 text-xs">Цель</legend>
+            <legend className="font-ui text-muted-foreground mb-1.5 text-xs">Задача</legend>
             <div className="flex flex-wrap gap-1.5">
               {LEAD_GOALS.map((g) => {
                 const active = g === goal;
@@ -265,7 +269,7 @@ const LeadForm = ({
                       setError(null);
                     }}
                     className={cn(
-                      "focus-visible:ring-ring/50 rounded-lg border px-3 py-1.5 text-xs transition-colors outline-none focus-visible:ring-2",
+                      "font-ui focus-visible:ring-ring/50 rounded-lg border px-3 py-1.5 text-left text-xs transition-colors outline-none focus-visible:ring-2",
                       active
                         ? "bg-foreground text-background border-foreground"
                         : "bg-background text-muted-foreground hover:text-foreground",

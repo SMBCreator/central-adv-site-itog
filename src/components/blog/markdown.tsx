@@ -1,33 +1,34 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
+import {
+  inlineToText,
+  lexicalToBlocks,
+  type Inline,
+  type LexState,
+} from "@/lib/richtext";
 import { cn } from "@/lib/utils";
 
-const INLINE = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
-
-function renderInline(text: string): ReactNode[] {
-  return text.split(INLINE).map((part, index) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return (
-        <strong key={index} className="text-foreground font-semibold">
-          {part.slice(2, -2)}
-        </strong>
+function renderInline(parts: Inline[]): ReactNode[] {
+  return parts.map((part, index) => {
+    let node: ReactNode = part.text;
+    if (part.bold) {
+      node = (
+        <strong className="text-foreground font-semibold">{node}</strong>
       );
     }
-    const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (link) {
-      return (
+    if (part.href) {
+      node = (
         <a
-          key={index}
-          href={link[2]}
+          href={part.href}
           target="_blank"
           rel="noopener noreferrer nofollow"
           className="text-foreground decoration-foreground/30 hover:decoration-foreground underline underline-offset-4 transition-colors"
         >
-          {link[1]}
+          {node}
         </a>
       );
     }
-    return part;
+    return <Fragment key={index}>{node}</Fragment>;
   });
 }
 
@@ -38,79 +39,16 @@ export function slugifyHeading(text: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-type Block =
-  | { type: "h2" | "h3" | "p" | "quote"; text: string }
-  | { type: "ul" | "ol"; items: string[] }
-  | { type: "table"; head: string[]; rows: string[][] };
-
-const splitRow = (line: string) =>
-  line
-    .trim()
-    .replace(/^\||\|$/g, "")
-    .split("|")
-    .map((cell) => cell.trim());
-
-function parse(source: string): Block[] {
-  const lines = source.split("\n");
-  const blocks: Block[] = [];
-  let index = 0;
-
-  while (index < lines.length) {
-    const line = lines[index];
-
-    if (!line.trim()) {
-      index += 1;
-      continue;
-    }
-    if (line.startsWith("### ")) {
-      blocks.push({ type: "h3", text: line.slice(4) });
-      index += 1;
-    } else if (line.startsWith("## ")) {
-      blocks.push({ type: "h2", text: line.slice(3) });
-      index += 1;
-    } else if (line.startsWith("> ")) {
-      blocks.push({ type: "quote", text: line.slice(2) });
-      index += 1;
-    } else if (line.startsWith("|")) {
-      const rows: string[][] = [];
-      while (index < lines.length && lines[index].startsWith("|")) {
-        rows.push(splitRow(lines[index]));
-        index += 1;
-      }
-      const [head, , ...body] = rows;
-      blocks.push({ type: "table", head, rows: body });
-    } else if (/^- /.test(line)) {
-      const items: string[] = [];
-      while (index < lines.length && /^- /.test(lines[index])) {
-        items.push(lines[index].slice(2));
-        index += 1;
-      }
-      blocks.push({ type: "ul", items });
-    } else if (/^\d+\.\s/.test(line)) {
-      const items: string[] = [];
-      while (index < lines.length && /^\d+\.\s/.test(lines[index])) {
-        items.push(lines[index].replace(/^\d+\.\s/, ""));
-        index += 1;
-      }
-      blocks.push({ type: "ol", items });
-    } else {
-      blocks.push({ type: "p", text: line });
-      index += 1;
-    }
-  }
-  return blocks;
-}
-
 export function BlogMarkdown({
-  source,
+  content,
   className,
 }: {
-  source: string;
+  content: LexState;
   className?: string;
 }) {
   return (
     <div className={cn("flex flex-col", className)}>
-      {parse(source).map((block, index) => {
+      {lexicalToBlocks(content).map((block, index) => {
         switch (block.type) {
           case "h2":
             return (
@@ -137,7 +75,7 @@ export function BlogMarkdown({
                 key={index}
                 className="border-foreground/70 bg-accent text-foreground/90 my-6 rounded-r-2xl border-l-2 p-5 text-base leading-relaxed text-pretty"
               >
-                {renderInline(block.text)}
+                {renderInline(block.inline)}
               </blockquote>
             );
           case "ul":
@@ -194,7 +132,7 @@ export function BlogMarkdown({
                           scope="col"
                           className="font-ui text-muted-foreground px-4 py-3 text-[12px] font-normal"
                         >
-                          {cell}
+                          {inlineToText(cell)}
                         </th>
                       ))}
                     </tr>
@@ -227,7 +165,7 @@ export function BlogMarkdown({
                 key={index}
                 className="text-foreground/85 my-3 text-base leading-[1.75] text-pretty sm:text-[17px]"
               >
-                {renderInline(block.text)}
+                {renderInline(block.inline)}
               </p>
             );
         }

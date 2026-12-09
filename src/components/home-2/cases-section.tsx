@@ -5,7 +5,9 @@ import { ArrowRight } from "lucide-react";
 import { RevealHeading } from "@/components/home-2/reveal-heading";
 import PopTiltCards, { type TiltCard } from "@/components/pop-tilt-cards";
 import { Button } from "@/components/ui/button";
-import { CASE_CATEGORIES, countByCategory } from "@/lib/cases";
+import { ContentUnavailable } from "@/components/content-unavailable";
+import { CASE_CATEGORIES, getCategoryCounts } from "@/lib/cases";
+import { tryLoad } from "@/lib/payload";
 
 const pluralCases = (n: number) => {
   const mod10 = n % 10;
@@ -15,18 +17,23 @@ const pluralCases = (n: number) => {
   return `${n} кейсов`;
 };
 
-const CARDS: TiltCard[] = CASE_CATEGORIES.map((category) => ({
-  id: category.slug,
-  title: category.short,
-  href: `/cases?category=${category.slug}`,
-  caption: pluralCases(countByCategory(category.slug)),
-  bg: category.bg,
-  fg: category.fg,
-  darkBg: category.darkBg,
-  darkFg: category.darkFg,
-}));
+export async function CasesSection() {
+  const loaded = await tryLoad("case category counts", getCategoryCounts);
+  const counts = loaded.ok ? loaded.data : null;
+  const caption = (slug: string) =>
+    counts ? pluralCases(counts[slug] ?? 0) : "";
 
-export function CasesSection() {
+  const cards: TiltCard[] = CASE_CATEGORIES.map((category) => ({
+    id: category.slug,
+    title: category.short,
+    href: `/cases?category=${category.slug}`,
+    caption: caption(category.slug),
+    bg: category.bg,
+    fg: category.fg,
+    darkBg: category.darkBg,
+    darkFg: category.darkFg,
+  }));
+
   return (
     <section
       id="cases"
@@ -48,8 +55,12 @@ export function CasesSection() {
           </p>
         </div>
 
+        {!loaded.ok && (
+          <ContentUnavailable what="количество кейсов" className="mx-auto mt-8 max-w-2xl" />
+        )}
+
         <div className="-mt-2 hidden sm:block">
-          <PopTiltCards cards={CARDS} />
+          <PopTiltCards cards={cards} />
         </div>
 
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:hidden">
@@ -71,7 +82,7 @@ export function CasesSection() {
                   {category.short}
                 </span>
                 <span className="font-ui text-[12px]">
-                  {pluralCases(countByCategory(category.slug))}
+                  {caption(category.slug)}
                 </span>
               </Link>
             </li>

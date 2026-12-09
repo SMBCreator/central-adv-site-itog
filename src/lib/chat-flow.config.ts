@@ -6,8 +6,7 @@ export type FlowStep = {
   placeholder: string;
 };
 
-export const TELEGRAM_URL =
-  process.env.NEXT_PUBLIC_TELEGRAM_URL || "https://t.me/centraldsp";
+export { TELEGRAM_URL } from "@/lib/social-links";
 export const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || "/privacy";
 
 export const CONSENT_TEXT_VERSION = "2026-01-draft";
