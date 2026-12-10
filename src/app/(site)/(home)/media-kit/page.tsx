@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-
-import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { FORMATS, GOALS } from "@/components/home-2/who-we-are/data";
-import { MediaKitHero } from "@/components/media-kit/media-kit-hero";
-import { PrintButton } from "@/components/media-kit/print-button";
+import { ScaleVar } from "@/components/media-kit/scale-var";
 import { Button } from "@/components/ui/button";
 import { getCases, type CaseStudy } from "@/lib/cases";
 import { tryLoad } from "@/lib/payload";
@@ -15,16 +12,65 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Медиакит — Central ADV",
   description:
-    "Медиакит Central ADV: programmatic-реклама и AdTech-решения, форматы, таргетинги, команда и кейсы.",
+    "Медиакит Central ADV: охват, форматы, технологии, таргетинги и кейсы programmatic-рекламы.",
   alternates: { canonical: "/media-kit" },
+  robots: { index: false, follow: true },
 };
 
-// Первые три цифры взяты из макета Figma, четвёртая — с сайта.
+const NOISE =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAElBMVEUAAAAAAAAAAAAAAAAAAAAAAADgKxmiAAAABnRSTlMCCgkGBAVJOAVJAAAASklEQVQ4y2NgGAWjYBSMglEwCgY/YGRgZBQUYmJiZGQEkYwMjIyMgoKCjIyMIJKBgRFIMjIyAklGRkYGRkFBYEcwMDIyMjAOUQAA1I4HwVwZAkYAAAAASUVORK5CYII=";
+
+// Цифры 8 лет, 11 000+ и 1 млрд+ взяты из макета Figma, остальное с сайта и от заказчика.
 const STATS = [
   { value: "8 лет", label: "на рынке интернет-рекламы" },
   { value: "11 000+", label: "рекламных кампаний" },
   { value: "1 млрд+", label: "показов ежемесячно" },
   { value: "50+", label: "брендов нам доверяют" },
+];
+
+const FORMAT_CHIPS = ["Display", "Video", "CTV", "Mobile", "Native"];
+const CHANNEL_CHIPS = [
+  "Сайты",
+  "Соцсети",
+  "Мобильные приложения",
+  "Smart TV",
+];
+
+const INDUSTRIES = [
+  "Авто",
+  "FMCG",
+  "Фарма",
+  "E-commerce",
+  "Услуги",
+  "Финансы",
+  "Недвижимость",
+];
+
+const TECH = [
+  {
+    title: "Bidding Autopilot",
+    text: "Автоматическое управление ставками: модель закупки релевантного трафика, который вероятнее совершит целевое действие.",
+  },
+  {
+    title: "Anti-Fraud",
+    text: "Защита от мошеннического трафика.",
+  },
+  {
+    title: "Brand Safety",
+    text: "Защита бренда от негативного информационного окружения.",
+  },
+  {
+    title: "Look-alike",
+    text: "Поиск пользователей, похожих на ваших клиентов.",
+  },
+  {
+    title: "Cross-device",
+    text: "Отслеживание пути пользователя на разных устройствах.",
+  },
+  {
+    title: "Geo-fence",
+    text: "Супергео-таргетинг для работы с локальной аудиторией.",
+  },
 ];
 
 const TARGETING = [
@@ -39,6 +85,8 @@ const TARGETING = [
   "White / Black lists",
   "Ретаргетинг",
 ];
+
+const PRICING = ["CPM", "CPC", "CPV", "CPI", "CPA"];
 
 type Slot = { category: string; match?: RegExp; exclude?: RegExp };
 
@@ -73,275 +121,338 @@ function pickCases(all: CaseStudy[]): CaseStudy[] {
   return result;
 }
 
-const PRINT_CSS = `
-@page { size: A4 landscape; margin: 0; }
+const PAGE_CSS = `
+.mk-root { --mk-scale: 1; }
+.mk-slide-outer { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+.mk-slide-inner { position: absolute; left: 0; top: 0; transform-origin: top left; transform: scale(var(--mk-scale)); }
+.mk-grid { background-image: linear-gradient(to right, rgba(242,242,240,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(242,242,240,0.06) 1px, transparent 1px); background-size: 44px 44px; }
+@page { size: 1920px 1080px; margin: 0; }
 @media print {
   .home-2:not(.mk-root) > :not(main) { display: none !important; }
+  header.fixed { display: none !important; }
+  html, body { background: #0b0b0c !important; }
   .mk-root, .mk-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .mk-slide { break-after: page; break-inside: avoid; min-height: 100vh; }
+  .mk-slide-outer { width: 1920px; height: 1080px; aspect-ratio: auto; break-after: page; page-break-after: always; }
+  .mk-slide-outer:last-of-type { break-after: auto; page-break-after: auto; }
+  .mk-slide-inner { transform: none; }
   .mk-noprint { display: none !important; }
 }
 `;
 
-function Section({
-  id,
-  eyebrow,
-  title,
-  lead,
-  children,
-}: {
-  id: string;
-  eyebrow: string;
-  title: string;
-  lead?: string;
-  children: React.ReactNode;
-}) {
+const CARD = "border-border bg-card/70 rounded-[32px] border";
+const CHIP =
+  "font-ui bg-accent text-foreground/90 rounded-[14px] px-[22px] py-[12px] text-[26px]";
+
+function Slide({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <section id={id} className="mk-slide relative py-12 lg:py-16">
-      <div className="container xl:max-w-[1440px]!">
-        <header className="max-w-3xl">
-          <p className="font-ui text-muted-foreground text-[13px]">{eyebrow}</p>
-          <h2 className="mt-4 text-3xl leading-[1.05] text-balance sm:text-5xl">
-            {title}
-          </h2>
-          {lead ? (
-            <p className="text-muted-foreground mt-5 max-w-2xl text-base leading-relaxed text-pretty">
-              {lead}
-            </p>
-          ) : null}
-        </header>
-        <div className="mt-10 lg:mt-12">{children}</div>
+    <section className="mk-slide-outer">
+      <div
+        className="mk-slide-inner bg-background text-foreground overflow-hidden"
+        style={{ width: 1920, height: 1080 }}
+      >
+        <div aria-hidden className="mk-grid absolute inset-0" />
+        <div className="relative flex h-full flex-col px-[120px] pt-[88px] pb-[120px]">
+          {children}
+        </div>
+        <div className="font-ui text-muted-foreground absolute right-[120px] bottom-[44px] left-[120px] flex justify-between text-[20px]">
+          <span>Central ADV · Медиакит</span>
+          <span>{String(n).padStart(2, "0")}</span>
+        </div>
       </div>
     </section>
   );
 }
 
-const CARD = "border-border bg-card/60 rounded-3xl border p-6 backdrop-blur-sm";
+function Head({
+  eyebrow,
+  title,
+  lead,
+}: {
+  eyebrow: string;
+  title: string;
+  lead?: string;
+}) {
+  return (
+    <header className="max-w-[1500px]">
+      <p className="font-ui text-muted-foreground text-[24px]">{eyebrow}</p>
+      <h2 className="mt-[16px] text-[72px] leading-[1.05] text-balance">{title}</h2>
+      {lead ? (
+        <p className="text-muted-foreground mt-[24px] max-w-[1300px] text-[30px] leading-[1.4]">
+          {lead}
+        </p>
+      ) : null}
+    </header>
+  );
+}
 
 export default async function MediaKitPage() {
   const loaded = await tryLoad("media-kit cases", getCases);
   const cases = loaded.ok ? pickCases(loaded.data) : [];
+  const contactsN = cases.length > 0 ? 10 : 9;
 
   return (
     <div className="dark">
-      <style dangerouslySetInnerHTML={{ __html: PRINT_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
       <div className="home-2 mk-root bg-background text-foreground">
-        <MediaKitHero>
-          <p className="font-ui text-[13px] text-white/75">Медиакит Central ADV</p>
-          <h1 className="hero-title mt-5 max-w-3xl text-[30px] leading-[1.05] text-balance sm:text-5xl lg:text-6xl">
-            Эксперты <span className="text-white/60">в&nbsp;области</span>{" "}
-            {"Programmatic\u2011рекламы"}{" "}
-            <span className="text-white/60">и</span> {"AdTech\u2011решений"}
-          </h1>
-          <p className="font-medeo mt-6 max-w-xl text-base leading-relaxed text-pretty text-white/80">
-            Технологии, экспертиза и персональный подход для достижения ваших
-            целей в digital-маркетинге.
-          </p>
-          <div className="mk-noprint mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <PrintButton className="font-medeo btn-squared h-12 bg-white px-7 text-black hover:bg-white/90" />
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="font-medeo btn-squared h-12 border-white/25 bg-white/10 px-7 text-white backdrop-blur-md hover:bg-white/20 hover:text-white"
-            >
-              <a href="https://t.me/central_adv_ru">
-                Обсудить проект
-                <ArrowRight aria-hidden />
-              </a>
-            </Button>
-          </div>
-        </MediaKitHero>
+        <ScaleVar />
+        <div className="mk-noprint container flex items-center justify-between gap-4 pt-28 pb-6 xl:max-w-[1440px]!">
+          <p className="font-ui text-muted-foreground text-[13px]">Медиакит Central ADV</p>
+          <Button asChild size="lg" className="font-medeo btn-squared h-12 px-7">
+            <a href="/media-kit.pdf" download>
+              Скачать PDF
+            </a>
+          </Button>
+        </div>
 
-        <Section
-          id="about"
-          eyebrow="О компании"
-          title="Независимая AdTech-компания с собственными технологиями"
-          lead="Алгоритмы Central DSP обрабатывают сигналы в реальном времени, а стратегию определяют люди: мы адаптируем закупку, таргетинги и форматы под вашу задачу."
-        >
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mk-slide-outer">
+          <div
+            className="mk-slide-inner bg-background overflow-hidden"
+            style={{ width: 1920, height: 1080 }}
+          >
+            <div aria-hidden className="mk-grid absolute inset-0" />
+            <div
+              className="absolute inset-[56px] overflow-hidden rounded-[48px]"
+              style={{
+                background:
+                  "radial-gradient(120% 95% at 85% 10%, #a9c4ff 0%, #2a5bff 36%, #050505 80%)",
+              }}
+            >
+              <div
+                aria-hidden
+                className="absolute inset-0"
+                style={{
+                  backgroundImage: `url("${NOISE}")`,
+                  backgroundSize: "200px auto",
+                  backgroundRepeat: "repeat",
+                  opacity: 0.12,
+                }}
+              />
+              <div className="relative flex h-full flex-col justify-between p-[96px] text-white">
+                <img
+                  src="/central/logo-v2-white.svg"
+                  alt="Central ADV"
+                  width={255}
+                  height={48}
+                  style={{ height: 48, width: "auto" }}
+                />
+                <div>
+                  <p className="font-ui text-[26px] text-white/75">Медиакит</p>
+                  <h1 className="hero-title mt-[28px] max-w-[1400px] text-[112px] leading-[1.02]">
+                    Эксперты <span className="text-white/60">в&nbsp;области</span>{" "}
+                    {"Programmatic\u2011рекламы"}{" "}
+                    <span className="text-white/60">и</span> {"AdTech\u2011решений"}
+                  </h1>
+                  <p className="font-medeo mt-[36px] max-w-[1000px] text-[34px] leading-[1.4] text-white/80">
+                    Технологии, экспертиза и персональный подход для достижения
+                    ваших целей в digital-маркетинге.
+                  </p>
+                </div>
+                <p className="font-ui text-[24px] text-white/70">
+                  central-adv.ru · info@central-adv.com
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <Slide n={2}>
+          <Head
+            eyebrow="О компании"
+            title="Независимая AdTech-компания с собственными технологиями"
+            lead="Алгоритмы Central DSP обрабатывают сигналы в реальном времени, а стратегию определяют люди: мы адаптируем закупку, таргетинги и форматы под вашу задачу."
+          />
+          <ul className="mt-[64px] grid grid-cols-4 gap-[28px]">
             {STATS.map((stat) => (
-              <li key={stat.label} className={CARD}>
-                <p className="font-display text-4xl sm:text-5xl">{stat.value}</p>
-                <p className="font-ui text-muted-foreground mt-3 text-[13px]">
+              <li key={stat.label} className={`${CARD} p-[40px]`}>
+                <p className="font-display text-[104px] leading-none">{stat.value}</p>
+                <p className="font-ui text-muted-foreground mt-[20px] text-[26px]">
                   {stat.label}
                 </p>
               </li>
             ))}
           </ul>
-        </Section>
+        </Slide>
 
-        <Section
-          id="how"
-          eyebrow="Как мы работаем"
-          title="Закупаем показы для аудитории, которой нужен ваш продукт"
-          lead="Вы выбираете задачу и формат, остальное берём на себя: подбираем аудиторию и площадки, следим за результатом, присылаем понятный отчёт."
-        >
-          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {GOALS.map((goal) => (
-              <li key={goal.id} className={CARD}>
-                <span className="font-ui bg-accent text-foreground/80 inline-block rounded-md px-2.5 py-1 text-[12px]">
-                  {goal.stage}
+        <Slide n={3}>
+          <Head eyebrow="Охват" title="Охват 90% рунета через 30+ подключённых сетей" />
+          <ul className="mt-[56px] grid grid-cols-2 gap-[28px]">
+            <li className={`${CARD} p-[48px]`}>
+              <p className="font-display text-[200px] leading-none">90%</p>
+              <p className="font-ui text-muted-foreground mt-[16px] text-[30px]">
+                аудитории рунета
+              </p>
+            </li>
+            <li className={`${CARD} p-[48px]`}>
+              <p className="font-display text-[200px] leading-none">30+</p>
+              <p className="font-ui text-muted-foreground mt-[16px] text-[30px]">
+                подключённых рекламных сетей
+              </p>
+            </li>
+          </ul>
+          <div className="mt-[48px] flex flex-col gap-[28px]">
+            <div className="flex items-center gap-[20px]">
+              <p className="font-ui text-muted-foreground w-[160px] text-[24px]">Форматы</p>
+              <ul className="flex flex-wrap gap-[14px]">
+                {FORMAT_CHIPS.map((chip) => (
+                  <li key={chip} className={CHIP}>{chip}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex items-center gap-[20px]">
+              <p className="font-ui text-muted-foreground w-[160px] text-[24px]">Каналы</p>
+              <ul className="flex flex-wrap gap-[14px]">
+                {CHANNEL_CHIPS.map((chip) => (
+                  <li key={chip} className={CHIP}>{chip}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Slide>
+
+        <Slide n={4}>
+          <Head eyebrow="Что мы делаем" title="Решения для различных отраслей" />
+          <ul className="mt-[64px] grid grid-cols-4 gap-[28px]">
+            {INDUSTRIES.map((item, i) => (
+              <li key={item} className={`${CARD} flex h-[230px] flex-col justify-between p-[36px]`}>
+                <span className="font-ui text-muted-foreground text-[22px]">
+                  {String(i + 1).padStart(2, "0")}
                 </span>
-                <h3 className="font-display mt-4 text-xl leading-tight">
-                  {goal.title}
-                </h3>
-                <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+                <span className="font-display text-[48px] leading-none">{item}</span>
+              </li>
+            ))}
+          </ul>
+        </Slide>
+
+        <Slide n={5}>
+          <Head
+            eyebrow="Как мы работаем"
+            title="Закупаем показы для аудитории, которой нужен ваш продукт"
+          />
+          <ul className="mt-[56px] grid grid-cols-4 gap-[28px]">
+            {GOALS.map((goal) => (
+              <li key={goal.id} className={`${CARD} p-[36px]`}>
+                <span className={CHIP}>{goal.stage}</span>
+                <h3 className="font-display mt-[28px] text-[40px] leading-[1.1]">{goal.title}</h3>
+                <p className="text-muted-foreground mt-[20px] line-clamp-5 text-[24px] leading-[1.4]">
                   {goal.we}
                 </p>
-                <p className="font-ui text-muted-foreground mt-4 text-[12px]">
-                  Смотрим в отчёте: {goal.metrics}
+                <p className="font-ui text-muted-foreground mt-[24px] line-clamp-3 text-[20px]">
+                  В отчёте: {goal.metrics}
                 </p>
               </li>
             ))}
           </ul>
-        </Section>
+        </Slide>
 
-        <Section
-          id="formats"
-          eyebrow="Рекламные форматы"
-          title="Programmatic охватывает все цифровые форматы"
-          lead="Достигаем аудиторию в нужном месте и в нужное время."
-        >
-          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Slide n={6}>
+          <Head eyebrow="Форматы" title="Где показываем вашу рекламу" />
+          <ul className="mt-[48px] grid grid-cols-5 gap-[24px]">
             {FORMATS.map((format) => (
-              <li key={format.id} className={CARD}>
-                <p className="font-ui text-muted-foreground text-[12px] tracking-[0.14em] uppercase">
-                  {format.pro}
-                </p>
-                <h3 className="font-display mt-2 text-xl leading-tight">
-                  {format.title}
-                </h3>
-                <p className="text-muted-foreground mt-3 line-clamp-4 text-sm leading-relaxed">
-                  {format.where}
-                </p>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {format.tags.map((tag) => (
-                    <li
-                      key={tag}
-                      className="font-ui bg-accent text-foreground/80 rounded-md px-2.5 py-1 text-[12px]"
-                    >
-                      {tag}
-                    </li>
-                  ))}
-                </ul>
+              <li key={format.id} className={`${CARD} overflow-hidden`}>
+                <img
+                  src={`/formats/${format.id}.webp`}
+                  alt={`Пример формата ${format.title}`}
+                  className="h-[300px] w-full object-cover"
+                />
+                <div className="p-[28px]">
+                  <p className="font-ui text-muted-foreground text-[18px] tracking-[0.14em] uppercase">
+                    {format.pro}
+                  </p>
+                  <h3 className="font-display mt-[8px] text-[34px] leading-[1.1]">{format.title}</h3>
+                  <p className="text-muted-foreground mt-[14px] line-clamp-4 text-[20px] leading-[1.4]">
+                    {format.where}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
-        </Section>
+        </Slide>
 
-        <Section
-          id="targeting"
-          eyebrow="Таргетинги"
-          title="Множество условий подбора аудитории"
-          lead="Условия комбинируются внутри одной кампании. Итоговый отбор делает модель."
-        >
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Slide n={7}>
+          <Head
+            eyebrow="Технологии"
+            title="Programmatic-реклама нового уровня"
+            lead="AI и машинное обучение максимизируют эффективность кампаний, гибко управляют бюджетом и закупками, обеспечивают безопасность и прозрачность."
+          />
+          <ul className="mt-[48px] grid grid-cols-3 gap-[28px]">
+            {TECH.map((item) => (
+              <li key={item.title} className={`${CARD} p-[36px]`}>
+                <h3 className="font-display text-[40px] leading-[1.1]">{item.title}</h3>
+                <p className="text-muted-foreground mt-[16px] text-[24px] leading-[1.4]">
+                  {item.text}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Slide>
+
+        <Slide n={8}>
+          <Head
+            eyebrow="Таргетинги"
+            title="Множество условий подбора аудитории"
+            lead="Условия комбинируются внутри одной кампании. Итоговый отбор делает модель."
+          />
+          <ul className="mt-[48px] flex flex-wrap gap-[16px]">
             {TARGETING.map((item) => (
-              <li
-                key={item}
-                className="border-border bg-card/60 font-display rounded-2xl border px-5 py-4 text-base"
-              >
+              <li key={item} className={`${CHIP} text-[30px]`}>
                 {item}
               </li>
             ))}
           </ul>
-        </Section>
-
-        <Section
-          id="team"
-          eyebrow="Команда"
-          title="Маркетологи, аналитики и специалисты по рекламе"
-          lead="Берём на себя всю работу и говорим на понятном языке."
-        >
-          <div className={CARD}>
-            <p className="font-display text-2xl leading-snug text-balance sm:text-3xl">
-              Наша команда ведёт кампании под ключ: от медиаплана до отчётов с
-              результатами в цифрах.
-            </p>
-          </div>
-        </Section>
-
-        {cases.length > 0 ? (
-          <Section
-            id="cases"
-            eyebrow="Кейсы"
-            title="Результаты в цифрах"
-            lead="Краткие примеры из разных категорий. Полные разборы есть на сайте."
-          >
-            <ul className="grid gap-4 md:grid-cols-2">
-              {cases.map((item) => (
-                <li key={item.slug} className={CARD}>
-                  <p className="font-ui text-muted-foreground text-[12px] tracking-[0.14em] uppercase">
-                    {item.category}
-                  </p>
-                  <h3 className="font-display mt-2 text-xl leading-snug text-balance">
-                    {item.title}
-                  </h3>
-                  <p className="text-muted-foreground mt-3 line-clamp-3 text-sm leading-relaxed">
-                    {item.summary}
-                  </p>
-                  <ul className="mt-4 flex flex-wrap gap-2">
-                    {item.kpi.slice(0, 3).map((kpi) => (
-                      <li
-                        key={kpi.label}
-                        className="font-ui bg-accent text-foreground/80 rounded-md px-2.5 py-1 text-[12px]"
-                      >
-                        {kpi.label}:{" "}
-                        <span className="text-foreground font-medium">
-                          {kpi.value}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={`/cases/${item.slug}`}
-                    className="font-ui mk-noprint text-primary mt-5 inline-flex items-center gap-2 text-[14px]"
-                  >
-                    Подробнее
-                    <ArrowRight aria-hidden className="size-4" />
-                  </Link>
+          <div className={`${CARD} mt-[48px] flex items-center justify-between gap-[40px] p-[40px]`}>
+            <p className="font-display text-[44px] leading-none">Модели оплаты</p>
+            <ul className="flex gap-[16px]">
+              {PRICING.map((item) => (
+                <li key={item} className={`${CHIP} text-[34px]`}>
+                  {item}
                 </li>
               ))}
             </ul>
-          </Section>
+          </div>
+        </Slide>
+
+        {cases.length > 0 ? (
+          <Slide n={9}>
+            <Head eyebrow="Кейсы" title="Результаты в цифрах" />
+            <ul className="mt-[40px] grid grid-cols-2 gap-[24px]">
+              {cases.map((item) => (
+                <li key={item.slug} className={`${CARD} p-[32px]`}>
+                  <p className="font-ui text-muted-foreground text-[18px] tracking-[0.14em] uppercase">
+                    {item.category}
+                  </p>
+                  <h3 className="font-display mt-[8px] line-clamp-2 text-[32px] leading-[1.15]">
+                    {item.title}
+                  </h3>
+                  <ul className="mt-[16px] flex flex-wrap gap-[10px]">
+                    {item.kpi.slice(0, 3).map((kpi) => (
+                      <li key={kpi.label} className="font-ui bg-accent text-foreground/90 rounded-[10px] px-[16px] py-[8px] text-[20px]">
+                        {kpi.label}: <span className="text-foreground">{kpi.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </Slide>
         ) : null}
 
-        <Section
-          id="contacts"
-          eyebrow="Контакты"
-          title="Обсудим вашу задачу"
-        >
-          <ul className="grid gap-4 sm:grid-cols-3">
-            <li className={CARD}>
-              <p className="font-ui text-muted-foreground text-[12px]">Почта</p>
-              <a
-                href="mailto:info@central-adv.com"
-                className="font-display mt-2 block text-xl"
-              >
-                info@central-adv.com
-              </a>
+        <Slide n={contactsN}>
+          <Head eyebrow="Контакты" title="Обсудим вашу задачу" />
+          <ul className="mt-[72px] grid grid-cols-3 gap-[28px]">
+            <li className={`${CARD} p-[40px]`}>
+              <p className="font-ui text-muted-foreground text-[22px]">Почта</p>
+              <p className="font-display mt-[16px] text-[40px]">info@central-adv.com</p>
             </li>
-            <li className={CARD}>
-              <p className="font-ui text-muted-foreground text-[12px]">Сайт</p>
-              <a
-                href="https://central-adv.ru"
-                className="font-display mt-2 block text-xl"
-              >
-                central-adv.ru
-              </a>
+            <li className={`${CARD} p-[40px]`}>
+              <p className="font-ui text-muted-foreground text-[22px]">Сайт</p>
+              <p className="font-display mt-[16px] text-[40px]">central-adv.ru</p>
             </li>
-            <li className={CARD}>
-              <p className="font-ui text-muted-foreground text-[12px]">Telegram</p>
-              <a
-                href="https://t.me/central_adv_ru"
-                className="font-display mt-2 block text-xl"
-              >
-                @central_adv_ru
-              </a>
+            <li className={`${CARD} p-[40px]`}>
+              <p className="font-ui text-muted-foreground text-[22px]">Telegram</p>
+              <p className="font-display mt-[16px] text-[40px]">@central_adv_ru</p>
             </li>
           </ul>
-        </Section>
+        </Slide>
       </div>
     </div>
   );
