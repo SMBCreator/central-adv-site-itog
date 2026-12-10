@@ -6,9 +6,9 @@ import { getDb } from "@/db";
 import { chatMessages, chatSessions } from "@/db/schema";
 import {
   clean,
+  deliveryConfigured,
   isProduction,
-  sendTelegramMessage,
-  telegramConfigured,
+  scheduleSupportMessage,
 } from "@/lib/notify";
 import { newSessionId, SESSION_ID_RE } from "@/lib/support-session";
 
@@ -39,9 +39,10 @@ const cleanUtm = (raw: unknown): Record<string, string> => {
 };
 
 /**
- * Visitor message: stored in Postgres, then forwarded to the manager's Telegram
- * chat tagged with `#<session id>`, so a Telegram "Reply" can be matched back
- * to the visitor in /api/telegram/webhook.
+ * Visitor message: stored in Postgres first, then forwarded in the background to
+ * the VK manager chat tagged with `#s_<session id prefix>`, so a manager's VK
+ * "Reply" can be matched back to the visitor in /api/vk/callback. A delivery
+ * failure is logged and never shown to the visitor.
  */
 export async function sendSupportMessage(input: {
   topic: SupportTopic;
@@ -62,14 +63,14 @@ export async function sendSupportMessage(input: {
   const contact = clean(input.contact, 200) || null;
 
   const db = getDb();
-  if (!db || !telegramConfigured()) {
-    if (isProduction()) {
-      console.error(
-        "[support] DATABASE_URL or Telegram env is not set, message was not delivered",
-      );
-      return { ok: false, error: "failed" };
-    }
-    console.warn("[support] DB or Telegram env is not set, message logged only:", text);
+  if (isProduction() && (!db || !deliveryConfigured())) {
+    console.error(
+      "[support] DATABASE_URL or a delivery channel (VK/SMTP) is not set, message was not delivered",
+    );
+    return { ok: false, error: "failed" };
+  }
+  if (!db) {
+    console.warn("[support] DATABASE_URL is not set, message logged only:", text);
     return { ok: true, sessionId: newSessionId() };
   }
 
@@ -86,6 +87,7 @@ export async function sendSupportMessage(input: {
       if (!existing) sessionId = null;
     }
 
+    const isFirstMessage = !sessionId;
     if (!sessionId) {
       sessionId = newSessionId();
       await db.insert(chatSessions).values({
@@ -119,40 +121,23 @@ export async function sendSupportMessage(input: {
       .where(eq(chatSessions.id, sessionId))
       .limit(1);
 
-    const meta = [
-      session?.visitorName ? `Имя: ${session.visitorName}` : null,
-      session?.visitorContact ? `Контакт: ${session.visitorContact}` : null,
-      session?.pageUrl ? `Страница: ${session.pageUrl}` : null,
-      session && Object.keys(session.utm).length
-        ? `UTM: ${Object.entries(session.utm)
-            .map(([k, v]) => `${k}=${v}`)
-            .join(", ")}`
-        : null,
-    ].filter(Boolean);
-
-    const sent = await sendTelegramMessage(
-      [
-        `💬 Новое сообщение #${sessionId}`,
-        TOPIC_LABELS[topic],
-        "",
-        text,
-        ...(meta.length ? ["", ...meta] : []),
-      ].join("\n"),
-    );
-    if (!sent.ok) {
-      console.error("[support] Telegram sendMessage failed");
-      return { ok: false, error: "failed" };
-    }
-
     const [row] = await db
       .insert(chatMessages)
       .values({
         sessionId,
         direction: "visitor",
         text,
-        telegramMessageId: sent.messageId ?? null,
       })
       .returning({ id: chatMessages.id });
+
+    scheduleSupportMessage(sessionId, text, {
+      name: session?.visitorName,
+      contact: session?.visitorContact,
+      pageUrl: session?.pageUrl,
+      utm: session?.utm,
+      topic: TOPIC_LABELS[topic],
+      isFirstMessage,
+    });
 
     return { ok: true, sessionId, messageId: row?.id };
   } catch (error) {

@@ -1,3 +1,15 @@
+import { after } from "next/server";
+
+import { emailNotifier } from "@/lib/notifiers/email";
+import { vkNotifier } from "@/lib/notifiers/vk";
+import type {
+  LeadNotification,
+  Notifier,
+  VisitorInfo,
+} from "@/lib/notifiers/types";
+
+export type { LeadNotification, Notifier, VisitorInfo } from "@/lib/notifiers/types";
+
 export const clean = (value: unknown, max: number) =>
   String(value ?? "")
     // eslint-disable-next-line no-control-regex
@@ -15,64 +27,51 @@ export const escapeHtml = (value: string) =>
 
 export const isProduction = () => process.env.NODE_ENV === "production";
 
-export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY);
+/**
+ * Delivery channels. VK is the manager chat; email is a copy to the fallback
+ * mailbox. To add another messenger (MAX, Yandex Messenger), implement
+ * `Notifier` in src/lib/notifiers and append it here: callers do not change.
+ */
+const notifiers: readonly Notifier[] = [vkNotifier, emailNotifier];
 
-export const telegramConfigured = () =>
-  Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
+export const deliveryConfigured = () => notifiers.some((n) => n.isConfigured());
 
-/** Sends through Resend. Recipient and sender come from .env. */
-export async function sendEmail(input: {
-  subject: string;
-  html: string;
-  text: string;
-  replyTo?: string;
-}): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
-
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: process.env.LEADS_EMAIL_FROM || "Central ADV <onboarding@resend.dev>",
-      to: [process.env.LEADS_EMAIL_TO || "info@central-adv.com"],
-      subject: input.subject,
-      html: input.html,
-      text: input.text,
-      ...(input.replyTo ? { reply_to: input.replyTo } : {}),
-    }),
+async function runAll(
+  kind: string,
+  job: (notifier: Notifier) => Promise<void>,
+): Promise<void> {
+  const active = notifiers.filter((n) => n.isConfigured());
+  const results = await Promise.allSettled(active.map(job));
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error(`[notify] ${kind} via ${active[index].name} failed:`, result.reason);
+    }
   });
-  return res.ok;
 }
 
-/** Sends plain text to the manager chat and returns Telegram's message_id. */
-export async function sendTelegramMessage(
+export const deliverLead = (lead: LeadNotification) =>
+  runAll("lead", (n) => n.sendLead(lead));
+
+export const deliverSupportMessage = (
+  sessionId: string,
   text: string,
-): Promise<{ ok: boolean; messageId?: number }> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return { ok: false };
+  info: VisitorInfo,
+) => runAll("support message", (n) => n.sendSupportMessage(sessionId, text, info));
 
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text: text.slice(0, 4000),
-      disable_web_page_preview: true,
-    }),
-  });
-  if (!res.ok) return { ok: false };
-  const data = (await res.json().catch(() => null)) as {
-    result?: { message_id?: number };
-  } | null;
-  return { ok: true, messageId: data?.result?.message_id };
+/** Runs delivery after the response is sent, so slow channels never delay the visitor. */
+function inBackground(task: () => Promise<void>) {
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
 }
 
-/** Sends plain text to the manager chat through the Telegram Bot API. */
-export async function sendTelegram(text: string): Promise<boolean> {
-  return (await sendTelegramMessage(text)).ok;
-}
+export const scheduleLead = (lead: LeadNotification) =>
+  inBackground(() => deliverLead(lead));
+
+export const scheduleSupportMessage = (
+  sessionId: string,
+  text: string,
+  info: VisitorInfo,
+) => inBackground(() => deliverSupportMessage(sessionId, text, info));

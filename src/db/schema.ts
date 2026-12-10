@@ -28,9 +28,16 @@ export const chatMessages = pgTable(
     direction: text("direction").$type<"visitor" | "manager">().notNull(),
     text: text("text").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    telegramMessageId: bigint("telegram_message_id", { mode: "number" }),
+    /** Message id of a manager reply in the VK conversation (unique when set). */
+    externalMessageId: bigint("telegram_message_id", { mode: "number" }),
   },
   (table) => [index("chat_messages_session_idx").on(table.sessionId, table.id)],
 );
+
+/** Processed VK Callback API event ids: VK re-delivers an event until it gets "ok". */
+export const vkEvents = pgTable("vk_events", {
+  eventId: text("event_id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export type ChatMessageRow = typeof chatMessages.$inferSelect;

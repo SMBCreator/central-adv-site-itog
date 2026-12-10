@@ -3,11 +3,11 @@
 import { hasContact } from "@/lib/chat-flow.config";
 import {
   clean,
-  emailConfigured,
-  escapeHtml,
+  deliveryConfigured,
   isProduction,
-  sendEmail,
+  scheduleLead,
 } from "@/lib/notify";
+import { getRequestContext } from "@/lib/request-context";
 
 export type BriefInput = {
   category: string;
@@ -73,25 +73,16 @@ export async function sendBriefRequest(
     ["Источник", source],
   ];
 
-  if (!emailConfigured()) {
+  if (!deliveryConfigured()) {
     if (isProduction()) {
-      console.error("[brief] RESEND_API_KEY is not set, lead was not delivered");
+      console.error("[brief] no delivery channel is configured, lead was not delivered");
       return { ok: false, error: "Не получилось отправить" };
     }
-    console.warn("[brief] RESEND_API_KEY is not set, lead logged only:", rows);
+    console.warn("[brief] no delivery channel is configured, lead logged only:", rows);
     return { ok: true };
   }
 
-  const sent = await sendEmail({
-    subject: `Новая заявка с сайта: ${answers.category}`,
-    text: rows.map(([k, v]) => `${k}: ${v}`).join("\n"),
-    html: `<table cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px">${rows
-      .map(
-        ([k, v]) =>
-          `<tr><td style="color:#666">${escapeHtml(k)}</td><td><b>${escapeHtml(v)}</b></td></tr>`,
-      )
-      .join("")}</table>`,
-  });
-
-  return sent ? { ok: true } : { ok: false, error: "Не получилось отправить" };
+  const context = await getRequestContext();
+  scheduleLead({ rows, createdAt: new Date(), ...context });
+  return { ok: true };
 }
