@@ -1,0 +1,47 @@
+name: Unzip banners
+
+on:
+  push:
+    branches: [feature/banners-example]
+    paths: [".github/workflows/unzip-banners.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/banners-example
+
+      - name: Unzip html5 banners
+        run: |
+          cd public/banners/html5
+          for z in *.zip; do
+            [ -e "$z" ] || continue
+            n="${z%.zip}"
+            tmp=$(mktemp -d)
+            unzip -o -q "$z" -d "$tmp"
+            rm -rf "$tmp/__MACOSX"
+            find "$tmp" -name ".DS_Store" -delete
+            if [ "$(ls -A "$tmp" | wc -l)" = "1" ] && [ -d "$tmp/$(ls -A "$tmp")" ]; then
+              src="$tmp/$(ls -A "$tmp")"
+            else
+              src="$tmp"
+            fi
+            mkdir -p "$n"
+            cp -a "$src"/. "$n"/
+            rm -rf "$tmp" "$z"
+          done
+          ls -R .
+
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A public/banners/html5
+          git commit -m "chore: unzip html5 banners" || exit 0
+          git push
